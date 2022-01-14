@@ -41,7 +41,7 @@ class Settings {
 	public function add_settings() {
 		register_setting( 'rollback_settings', 'rollback_settings' );
 		add_settings_section(
-			'core',
+			'core_rollback',
 			null,
 			[ $this, 'print_core_rollback' ],
 			'rollback'
@@ -51,7 +51,7 @@ class Settings {
 			__( 'Core Releases', 'core-rollback' ),
 			[ $this, 'version_dropdown' ],
 			'rollback',
-			'core',
+			'core_rollback',
 			[ 'core' => new Core() ]
 		);
 	}
@@ -70,7 +70,7 @@ class Settings {
 		esc_html_e( 'Rollback to latest release or any outdated, secure release version of WordPress Core.', 'core-rollback' );
 
 		$version = explode( '-', $wp_version );
-		if ( version_compare( $version[0], '5.9', '>=' ) && method_exists( 'WP_Theme', 'is_block_theme' ) && wp_get_theme()->is_block_theme() ) {
+		if ( method_exists( 'WP_Theme', 'is_block_theme' ) && wp_get_theme()->is_block_theme() ) {
 			echo '<div class="notice notice-info fade is-dismissible">';
 			echo '<p>' . wp_kses_post( __( '<strong>INFO:</strong> Your site is currently using a block theme. Block themes require at least WordPress 5.9.', 'core-rollback' ) ) . '</p>';
 			echo '</div>';
@@ -107,14 +107,13 @@ class Settings {
 		$action      = is_multisite() ? 'edit.php?action=rollback' : 'options.php';
 		$form_action = 'update-core.php?action=do-core-reinstall';
 		$submit      = __( 'Rollback', 'core-rollback' );
+		$disabled    = ! empty( $this->filter_if_block_themes() ) ? '' : 'disabled';
 
 		echo '<div class="wrap">';
 		echo '<h2>' . esc_html__( 'Rollback Core', 'core-rollback' ) . '</h2>';
 		echo '<form method="post" action="' . esc_attr( $form_action ) . '" name="upgrade" class="upgrade">';
-		wp_nonce_field( 'core_rollback' );
 		settings_fields( 'rollback_settings' );
 		do_settings_sections( 'rollback' );
-		$disabled = ! empty( $this->filter_if_block_themes() ) ? '' : 'disabled';
 		submit_button( $submit, $disabled );
 		echo '</form>';
 		echo '</div>';
@@ -165,7 +164,11 @@ class Settings {
 	 * @link http://benohead.com/wordpress-network-wide-plugin-settings/
 	 */
 	public function update_settings() {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		// Exit if improper privileges.
+		if ( isset( $_POST['_wpnonce'] ) && ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'rollback_settings-options' ) ) {
+			return;
+		}
+
 		if ( ! isset( $_POST['_wp_http_referer'] ) ) {
 			return false;
 		}
