@@ -1,5 +1,8 @@
 [ unreleased ]
 
+#### 1.3.1 / 2022-02-08
+* use `sanitize_key()` for nonces
+
 #### 1.3.0 / 2022-01-28
 * filter WP versions with significant deprecation notices/errors for newer PHP versions
 * add notice about limiting of rollback options for PHP versions
