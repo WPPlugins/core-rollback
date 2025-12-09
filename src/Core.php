@@ -53,14 +53,16 @@ class Core {
 			}
 			$body   = wp_remote_retrieve_body( $response );
 			$body   = json_decode( $body );
-			$offers = $body->offers;
+			$offers = $body->offers ?? [];
 			foreach ( $offers as $offer ) {
 				if ( version_compare( $offer->version, '4.0', '>=' ) ) {
 					$offer->response             = 'latest';
 					$versions[ $offer->version ] = $offer;
 				}
 			}
-			set_site_transient( 'core_rollback', $versions, DAY_IN_SECONDS );
+			if ( ! empty( $versions ) ) {
+				set_site_transient( 'core_rollback', $versions, DAY_IN_SECONDS );
+			}
 		}
 
 		return $versions;
@@ -174,6 +176,12 @@ class Core {
 	 * @return stdClass
 	 */
 	public function add_rollback_offer( $transient ) {
+		if ( ! $transient ) {
+			$transient                  = new stdClass();
+			$transient->last_checked    = time();
+			$transient->version_checked = function_exists( 'wp_get_wp_version' ) ? wp_get_wp_version() : get_bloginfo( 'version' );
+			$transient->updates         = [];
+		}
 		$rollback = get_site_transient( '_core_rollback' );
 		$version  = $rollback['core_dropdown'] ?? '';
 		$offers   = get_site_transient( '_core_rollback_offers' );
